@@ -384,8 +384,9 @@ actor-gaplug =
     .droppodspower-description = Drop Pod reinforcements.
     A small team of elite soldiers make an orbital drop
     at the target location.
-    .produceactorpower-name = Hunter Seeker
-    .produceactorpower-description = Drones that seek and destroy enemy targets.
+    .hunterseekerpower-name = Hunter Seeker
+    .hunterseekerpower-description = Releases a drone that flies to the selected enemy unit
+    or structure and destroys it.
 
 actor-gafire =
     .name = Firestorm Generator
@@ -613,8 +614,9 @@ actor-natmpl =
     .name = Temple of Nod
     .description =
     Provides access to advanced Nod technologies.
-    .produceactorpower-name = Hunter Seeker
-    .produceactorpower-description = Releases a drone that seeks and destroys the enemy target.
+    .hunterseekerpower-name = Hunter Seeker
+    .hunterseekerpower-description = Releases a drone that flies to the selected enemy unit
+    or structure and destroys it.
 
 actor-namisl =
     .nukepower-name = Cluster Missile
@@ -629,8 +631,9 @@ actor-namisl =
     at a target location.
     .chemicalmissilepower-description =
     Launches a chemical warhead that spreads
-    toxic agents over a wide area.
-    Requires a Tiberium Waste Facility to charge.
+    toxic gas over a wide area.
+    Becomes available each time Weed Eaters have
+    filled the Tiberium Waste Facility with veins.
 
 actor-nawast =
     .name = Waste Refinery

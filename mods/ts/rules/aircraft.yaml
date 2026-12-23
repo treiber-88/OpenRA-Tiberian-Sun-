@@ -510,8 +510,21 @@ HUNTER:
 		MoveIntoShroud: true
 	AutoTarget:
 		InitialStance: AttackAnything
-	AutoTargetPriority:
-		ValidTargets: Ground, Vehicle, Building, Support, Infantry
+		InitialStanceAI: AttackAnything
+		EnableStances: false
+		# Scan the whole map: the target painted by the support power can be anywhere
+		ScanRadius: 512
+	AutoTargetPriority@MARKED:
+		ValidTargets: HunterSeekerMark
+		Priority: 10
+	# Fallback once airborne, for when the painted target is already gone
+	AutoTargetPriority@FALLBACK:
+		RequiresCondition: cruising
+		ValidTargets: Vehicle, Building, Support, Infantry
+		InvalidTargets: NoAutoTarget, Bridge
+		Priority: 1
+	KillsSelf@EXPIRE:
+		Delay: 3000
 	AttackAircraft:
 		FacingTolerance: 512
 		AttackType: Default
@@ -539,3 +552,23 @@ HUNTER:
 	HitShape:
 	MapEditorData:
 		Categories: System
+
+# Invisible marker spawned by the Hunter Seeker support power on the clicked cell.
+# While alive it tells the owner's Temple / Upgrade Center to launch the droid,
+# then paints the enemies standing there as the droid's target.
+HUNTER.TARGET:
+	Interactable:
+	BodyOrientation:
+		QuantizedFacings: 1
+	HitShape:
+	Immobile:
+		OccupiesSpace: false
+	Health:
+		HP: 100
+	ProvidesPrerequisite@LAUNCH:
+		Prerequisite: hunterseeker.launch
+	KillsSelf:
+		Delay: 5
+	FireWarheadsOnDeath:
+		Weapon: HunterSeekerMark
+		EmptyWeapon: HunterSeekerMark

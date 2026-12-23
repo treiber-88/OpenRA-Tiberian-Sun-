@@ -584,20 +584,29 @@ GAPLUG:
 		ChargeInterval: 10000
 		UnitTypes: DPOD2E1, DPOD2E2
 		CameraActor: camera
-	ProduceActorPower:
+	SpawnActorPower@HUNTERSEEKER:
 		PauseOnCondition: disabled || empdisable
 		RequiresCondition: plug.hunterseekera || plug.hunterseekerb
-		Name: actor-gaplug.produceactorpower-name
-		Description: actor-gaplug.produceactorpower-description
+		Name: actor-gaplug.hunterseekerpower-name
+		Description: actor-gaplug.hunterseekerpower-description
 		Icon: hunterseeker
-		Actors: hunter
-		Type: HunterSeeker
+		Cursor: ioncannon
+		Actor: hunter.target
+		LifeTime: -1
+		EffectImage: explosion
+		EffectSequence: pulse_explosion_small
+		EffectPalette: effect
 		ChargeInterval: 18000
-	Production:
-		Produces: HunterSeeker
-		PauseOnCondition: empdisable
-	Exit@1:
-	ExitsDebugOverlay:
+		SelectTargetSpeechNotification: SelectTarget
+		SelectTargetTextNotification: notification-select-target
+	GrantConditionOnPrerequisite@HUNTERSEEKER:
+		Condition: hunterseeker-launch
+		Prerequisites: hunterseeker.launch
+	FreeActor@HUNTERSEEKER:
+		RequiresCondition: hunterseeker-launch && (plug.hunterseekera || plug.hunterseekerb) && !disabled && !empdisable
+		Actor: hunter
+		SpawnOffset: 1,1
+		AllowRespawn: true
 	SupportPowerChargeBar:
 	Power:
 		Amount: -150

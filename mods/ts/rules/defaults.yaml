@@ -139,6 +139,17 @@
 	ExternalCondition@CRATE-CLOAK:
 		Condition: crate-cloak
 
+^HunterSeekerTarget:
+	ExternalCondition@HUNTERSEEKER:
+		Condition: hunterseeker-mark
+	Targetable@HUNTERSEEKER:
+		RequiresCondition: hunterseeker-mark
+		TargetTypes: HunterSeekerMark
+	RevealsShroud@HUNTERSEEKER:
+		RequiresCondition: hunterseeker-mark
+		ValidRelationships: Enemy
+		Range: 2c0
+
 ^AutoTargetGround:
 	AutoTarget:
 		AttackAnythingCondition: stance-attackanything
@@ -148,8 +159,8 @@
 		InvalidTargets: NoAutoTarget
 	AutoTargetPriority@ATTACKANYTHING:
 		RequiresCondition: stance-attackanything
-		ValidTargets: Infantry, Vehicle, Creep, Water, Support
-		InvalidTargets: NoAutoTarget
+		ValidTargets: Infantry, Vehicle, Creep, Water, Support, Building
+		InvalidTargets: NoAutoTarget, Bridge
 
 ^AutoTargetGroundAssaultMove:
 	Inherits: ^AutoTargetGround
@@ -175,8 +186,8 @@
 		InvalidTargets: NoAutoTarget
 	AutoTargetPriority@ATTACKANYTHING:
 		RequiresCondition: stance-attackanything
-		ValidTargets: Infantry, Vehicle, Creep, Water, Air, Support
-		InvalidTargets: NoAutoTarget
+		ValidTargets: Infantry, Vehicle, Creep, Water, Air, Support, Building
+		InvalidTargets: NoAutoTarget, Bridge
 
 ^AutoTargetAllAssaultMove:
 	Inherits: ^AutoTargetAll
@@ -308,6 +319,7 @@
 
 ^BasicBuilding:
 	Inherits@1: ^ExistsInWorld
+	Inherits@HUNTERSEEKER: ^HunterSeekerTarget
 	Inherits@2: ^SpriteActor
 	Inherits@3: ^Cloakable
 	Inherits@selection: ^SelectableBuilding
@@ -546,6 +558,7 @@
 
 ^Infantry:
 	Inherits@2: ^ExistsInWorld
+	Inherits@HUNTERSEEKER: ^HunterSeekerTarget
 	Inherits@3: ^SpriteActor
 	Inherits@4: ^Cloakable
 	Inherits@CRATESTATS: ^CrateStatModifiers
@@ -758,6 +771,7 @@
 
 ^Vehicle:
 	Inherits@2: ^ExistsInWorld
+	Inherits@HUNTERSEEKER: ^HunterSeekerTarget
 	Inherits@3: ^EmpDisable
 	Inherits@4: ^Cloakable
 	Inherits@5: ^DamagedByVeins

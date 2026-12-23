@@ -1,153 +1,152 @@
 #!/usr/bin/env bash
-# Tiberian Sun OpenRA Mod Installer — Linux
-# Targets OpenRA playtest-20260222
+# Tiberian Sun (OpenRA mod) installer for Linux.
+#
+# Run from a copy of this repository:   bash install-linux.sh
+#
+# What it does:
+#   1. Downloads the official OpenRA engine (AppImage) that this mod targets and unpacks it.
+#   2. Copies mods/ts and mods/ts-content from this folder next to it.
+#   3. Creates a "tiberian-sun" launcher and a desktop menu entry.
+#
+# Everything is installed under ~/.local/share/openra-tiberian-sun. Delete that folder to uninstall.
 
 set -euo pipefail
 
-MOD_VERSION="playtest-20260222"
-APPIMAGE_URL="https://github.com/OpenRA/OpenRA/releases/download/${MOD_VERSION}/OpenRA-${MOD_VERSION}.AppImage"
+ENGINE_VERSION="playtest-20260222"
+APPIMAGE_URL="https://github.com/OpenRA/OpenRA/releases/download/${ENGINE_VERSION}/OpenRA-Tiberian-Dawn-playtest-x86_64.AppImage"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DATA_DIR="${XDG_DATA_HOME:-$HOME/.local/share}/openra-tiberian-sun"
+ENGINE_DIR="${DATA_DIR}/engine"
+MODS_DIR="${DATA_DIR}/mods"
+LAUNCHER="${DATA_DIR}/tiberian-sun"
+MOD_FOLDERS=(ts ts-content)
 
 RED='\033[0;31m'; GREEN='\033[0;32m'; YELLOW='\033[1;33m'; NC='\033[0m'
+info() { echo -e "${GREEN}[INFO]${NC} $*"; }
+warn() { echo -e "${YELLOW}[WARN]${NC} $*"; }
+die()  { echo -e "${RED}[ERROR]${NC} $*" >&2; exit 1; }
 
-info()    { echo -e "${GREEN}[INFO]${NC} $*"; }
-warn()    { echo -e "${YELLOW}[WARN]${NC} $*"; }
-error()   { echo -e "${RED}[ERROR]${NC} $*" >&2; }
+TMP_DIR=""
+cleanup() { if [[ -n "$TMP_DIR" ]]; then rm -rf "$TMP_DIR"; fi; }
+trap cleanup EXIT
 
-require_cmd() { command -v "$1" >/dev/null 2>&1 || { error "Required command '$1' not found. Install it and re-run."; exit 1; }; }
-
-# ── Find existing OpenRA installation ────────────────────────────────────────
-find_openra() {
-    local candidates=(
-        "$HOME/.local/share/openra-${MOD_VERSION}/OpenRA"
-        "$HOME/.local/share/openra/OpenRA"
-        "/opt/openra/OpenRA"
-        "/usr/local/bin/OpenRA"
-        "/usr/bin/OpenRA"
-    )
-    for p in "${candidates[@]}"; do
-        if [[ -x "$p" ]]; then echo "$p"; return 0; fi
-    done
-    # Check for AppImage
-    local ai_candidates=(
-        "$HOME/.local/share/openra-${MOD_VERSION}/OpenRA-${MOD_VERSION}.AppImage"
-        "$HOME/Applications/OpenRA-${MOD_VERSION}.AppImage"
-        "$HOME/.local/bin/OpenRA-${MOD_VERSION}.AppImage"
-    )
-    for p in "${ai_candidates[@]}"; do
-        if [[ -x "$p" ]]; then echo "$p"; return 0; fi
-    done
-    return 1
+download() {
+    local url="$1" out="$2"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fL --progress-bar -o "$out" "$url"
+    elif command -v wget >/dev/null 2>&1; then
+        wget -q --show-progress -O "$out" "$url"
+    else
+        die "Neither curl nor wget is available. Install one of them and run this script again."
+    fi
 }
 
-# ── Download with progress ────────────────────────────────────────────────────
-download_appimage() {
-    local dest="$HOME/.local/share/openra-${MOD_VERSION}"
-    mkdir -p "$dest"
-    local out="${dest}/OpenRA-${MOD_VERSION}.AppImage"
+engine_is_installed() {
+    [[ -x "${ENGINE_DIR}/AppRun" && -f "${ENGINE_DIR}/usr/lib/openra/VERSION" ]] || return 1
+    [[ "$(tr -d '[:space:]' < "${ENGINE_DIR}/usr/lib/openra/VERSION")" == "$ENGINE_VERSION" ]]
+}
 
-    info "Downloading OpenRA ${MOD_VERSION}..."
-    if command -v wget >/dev/null 2>&1; then
-        wget --show-progress -qO "$out" "$APPIMAGE_URL"
-    elif command -v curl >/dev/null 2>&1; then
-        curl -L --progress-bar -o "$out" "$APPIMAGE_URL"
-    else
-        error "Neither wget nor curl is available. Please install one and re-run."
-        exit 1
+# The AppImage is unpacked once at install time, so the game does not need FUSE to run.
+install_engine() {
+    if engine_is_installed; then
+        info "OpenRA ${ENGINE_VERSION} engine is already installed."
+        return
     fi
 
-    chmod +x "$out"
-    echo "$out"
+    info "Downloading the OpenRA ${ENGINE_VERSION} engine..."
+    TMP_DIR="$(mktemp -d "${DATA_DIR}/.install.XXXXXX")"
+    download "$APPIMAGE_URL" "${TMP_DIR}/engine.AppImage"
+    chmod +x "${TMP_DIR}/engine.AppImage"
+
+    info "Unpacking the engine..."
+    (cd "$TMP_DIR" && ./engine.AppImage --appimage-extract >/dev/null)
+    [[ -x "${TMP_DIR}/squashfs-root/AppRun" ]] || die "Unpacking the engine failed."
+
+    rm -rf "$ENGINE_DIR"
+    mv "${TMP_DIR}/squashfs-root" "$ENGINE_DIR"
+    engine_is_installed || die "The downloaded engine is not version ${ENGINE_VERSION}."
 }
 
-# ── Install mod files ─────────────────────────────────────────────────────────
 install_mod() {
-    local mod_dir="$HOME/.config/openra/mods"
-    mkdir -p "$mod_dir"
-
-    local oramod="${SCRIPT_DIR}/ts.oramod"
-    if [[ -f "$oramod" ]]; then
-        info "Installing ts.oramod..."
-        cp -f "$oramod" "${mod_dir}/ts.oramod"
-    elif [[ -d "${SCRIPT_DIR}/mods/ts" ]]; then
-        info "Installing mods/ts/ directory..."
-        mkdir -p "${mod_dir}/ts"
-        cp -rf "${SCRIPT_DIR}/mods/ts/." "${mod_dir}/ts/"
-    else
-        error "Mod files not found in installer directory."
-        exit 1
-    fi
-    info "Mod installed to ${mod_dir}"
+    info "Installing the Tiberian Sun mod files..."
+    mkdir -p "$MODS_DIR"
+    local folder
+    for folder in "${MOD_FOLDERS[@]}"; do
+        rm -rf "${MODS_DIR:?}/${folder}"
+        cp -R "${SCRIPT_DIR}/mods/${folder}" "${MODS_DIR}/${folder}"
+    done
+    cp -f "${SCRIPT_DIR}/mods/ts/icon-3x.png" "${DATA_DIR}/icon.png"
 }
 
-# ── Desktop entry ─────────────────────────────────────────────────────────────
+# The engine only looks for mods inside its own folder unless Engine.ModSearchPaths is given,
+# so the game must always be started through this launcher.
+create_launcher() {
+    cat > "$LAUNCHER" <<'EOF'
+#!/bin/sh
+# Starts Tiberian Sun on the OpenRA engine. Generated by install-linux.sh.
+DATA_DIR="$(dirname "$(readlink -f "$0")")"
+exec "${DATA_DIR}/engine/AppRun" Game.Mod=ts \
+    "Engine.ModSearchPaths=${DATA_DIR}/mods" \
+    "Engine.LaunchPath=${DATA_DIR}/tiberian-sun" "$@"
+EOF
+    chmod +x "$LAUNCHER"
+
+    if [[ -d "$HOME/.local/bin" ]]; then
+        ln -sf "$LAUNCHER" "$HOME/.local/bin/tiberian-sun"
+    fi
+}
+
 create_desktop_entry() {
-    local engine_exe="$1"
-    local desktop_dir="$HOME/.local/share/applications"
+    local desktop_dir="${XDG_DATA_HOME:-$HOME/.local/share}/applications"
+    local entry="${desktop_dir}/tiberian-sun-openra.desktop"
     mkdir -p "$desktop_dir"
 
-    cat > "${desktop_dir}/tiberian-sun-openra.desktop" <<EOF
+    cat > "$entry" <<EOF
 [Desktop Entry]
 Version=1.0
 Type=Application
 Name=Tiberian Sun (OpenRA)
-Comment=Command & Conquer: Tiberian Sun via OpenRA
-Exec=${engine_exe} Game.Mod=ts
-Icon=openra-ts
+Comment=Command & Conquer: Tiberian Sun on the OpenRA engine
+Exec="${LAUNCHER}"
+Icon=${DATA_DIR}/icon.png
 Terminal=false
 Categories=Game;StrategyGame;
 Keywords=tiberiansun;openra;cnc;
 EOF
+    chmod +x "$entry"
+    info "Menu entry created: ${entry}"
 
-    # Also place a link on the Desktop if it exists
     if [[ -d "$HOME/Desktop" ]]; then
-        cp "${desktop_dir}/tiberian-sun-openra.desktop" "$HOME/Desktop/tiberian-sun-openra.desktop"
+        cp -f "$entry" "$HOME/Desktop/tiberian-sun-openra.desktop"
         chmod +x "$HOME/Desktop/tiberian-sun-openra.desktop"
-        info "Desktop shortcut created at ~/Desktop/tiberian-sun-openra.desktop"
+        info "Desktop shortcut created: ~/Desktop/tiberian-sun-openra.desktop"
     fi
-
-    info "Application entry created at ${desktop_dir}/tiberian-sun-openra.desktop"
 }
-
-# ────────────────────────────────────────────────────────────────────────────
-#  MAIN
-# ────────────────────────────────────────────────────────────────────────────
 
 echo ""
 echo "=============================================="
 echo "  Tiberian Sun OpenRA Mod Installer (Linux)"
-echo "  Engine target: OpenRA ${MOD_VERSION}"
+echo "  Engine: OpenRA ${ENGINE_VERSION}"
 echo "=============================================="
 echo ""
 
-# Step 1: Find or install OpenRA
-engine_exe=""
-if engine_exe=$(find_openra); then
-    info "Found OpenRA at: ${engine_exe}"
-else
-    warn "OpenRA ${MOD_VERSION} was not found on this system."
-    read -rp "Download and install OpenRA ${MOD_VERSION} now? [Y/n] " answer
-    answer="${answer:-Y}"
-    if [[ "$answer" =~ ^[Yy]$ ]]; then
-        engine_exe=$(download_appimage)
-        info "OpenRA installed at: ${engine_exe}"
-    else
-        warn "Skipping engine download."
-        warn "Please install OpenRA ${MOD_VERSION} from:"
-        warn "  https://github.com/OpenRA/OpenRA/releases/tag/${MOD_VERSION}"
-        warn "Then run this installer again."
-        exit 0
-    fi
-fi
+[[ "$(uname -s)" == "Linux" ]] || die "This installer is for Linux. Use install-macos.sh on macOS."
+[[ "$(uname -m)" == "x86_64" ]] || die "The official OpenRA engine build is only available for x86_64 (this machine is $(uname -m))."
+[[ "$DATA_DIR" != *,* ]] || die "The install path must not contain a comma: ${DATA_DIR}"
+for folder in "${MOD_FOLDERS[@]}"; do
+    [[ -f "${SCRIPT_DIR}/mods/${folder}/mod.yaml" ]] || die "mods/${folder} was not found next to this script. Run it from a full copy of the repository."
+done
 
-# Step 2: Install mod files
+mkdir -p "$DATA_DIR"
+install_engine
 install_mod
-
-# Step 3: Desktop entry
-create_desktop_entry "$engine_exe"
+create_launcher
+create_desktop_entry
 
 echo ""
 info "Tiberian Sun installation complete!"
-info "Launch with: ${engine_exe} Game.Mod=ts"
-info "The first launch will prompt you to download the free game content files."
+info "Start it from your applications menu, or run:"
+info "  ${LAUNCHER}"
+info "The first launch will offer to download the free game content files."
 echo ""

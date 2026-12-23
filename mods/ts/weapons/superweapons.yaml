@@ -68,6 +68,21 @@ SuicideBomb:
 		DamageTypes: FireDeath
 		ValidTargets: Vehicle, Building, Support, Infantry
 
+HunterSeekerMark:
+	ValidTargets: Ground, Water
+	Warhead@1Unit: GrantExternalCondition
+		Condition: hunterseeker-mark
+		Range: 0c768
+		Duration: 1500
+		ValidTargets: Vehicle, Infantry
+		ValidRelationships: Enemy
+	Warhead@2Building: GrantExternalCondition
+		Condition: hunterseeker-mark
+		Range: 1c512
+		Duration: 1500
+		ValidTargets: Building
+		ValidRelationships: Enemy
+
 IonCannon:
 	ValidTargets: Ground, Water, Air, Trees
 	Warhead@1Dam_impact: SpreadDamage
@@ -108,43 +123,176 @@ IonCannon:
 		Explosions: ionbeam6
 		ImpactActors: false
 
+# Each submunition leaves a poison gas cloud that hangs over the impact point for about 20 seconds.
+# The original clouds are drifting particles; here they stay in place, so their damage to
+# buildings is reduced to keep a stationary cloud from levelling whatever is under it.
+ChemicalCluster:
+	Inherits: MultiCluster
+	Warhead@1Dam: SpreadDamage
+		Spread: 432
+		Damage: 10000
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 200
+			Wood: 150
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+	Warhead@2Eff: CreateEffect
+		Explosions: gas_form
+		ImpactSounds: chembomb.aud
+	-Warhead@ResourceDestruction:
+	Warhead@Cloud1: CreateEffect
+		Explosions: gas_cloud1, gas_cloud2
+		ImpactActors: false
+		ValidTargets: Ground, Water, Air
+		Delay: 33
+	Warhead@Cloud2: CreateEffect
+		Explosions: gas_cloud1, gas_cloud2
+		ImpactActors: false
+		ValidTargets: Ground, Water, Air
+		Delay: 130
+	Warhead@Cloud3: CreateEffect
+		Explosions: gas_cloud1, gas_cloud2
+		ImpactActors: false
+		ValidTargets: Ground, Water, Air
+		Delay: 227
+	Warhead@Cloud4: CreateEffect
+		Explosions: gas_cloud1, gas_cloud2
+		ImpactActors: false
+		ValidTargets: Ground, Water, Air
+		Delay: 324
+	Warhead@Cloud5: CreateEffect
+		Explosions: gas_cloud1, gas_cloud2
+		ImpactActors: false
+		ValidTargets: Ground, Water, Air
+		Delay: 421
+	Warhead@Gas1: SpreadDamage
+		Spread: 256
+		Damage: 5000
+		Delay: 60
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 200
+			Wood: 25
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+	Warhead@Gas2: SpreadDamage
+		Spread: 256
+		Damage: 5000
+		Delay: 120
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 200
+			Wood: 25
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+	Warhead@Gas3: SpreadDamage
+		Spread: 256
+		Damage: 5000
+		Delay: 180
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 200
+			Wood: 25
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+	Warhead@Gas4: SpreadDamage
+		Spread: 256
+		Damage: 5000
+		Delay: 240
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 200
+			Wood: 25
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+	Warhead@Gas5: SpreadDamage
+		Spread: 256
+		Damage: 5000
+		Delay: 300
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 200
+			Wood: 25
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+	Warhead@Gas6: SpreadDamage
+		Spread: 256
+		Damage: 5000
+		Delay: 360
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 200
+			Wood: 25
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+	Warhead@Gas7: SpreadDamage
+		Spread: 256
+		Damage: 5000
+		Delay: 420
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 200
+			Wood: 25
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+	Warhead@Gas8: SpreadDamage
+		Spread: 256
+		Damage: 5000
+		Delay: 480
+		ValidTargets: Ground, Water, Air
+		Versus:
+			None: 200
+			Wood: 25
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+
 ChemicalMissile:
 	ValidTargets: Ground, Water, Air, Trees
 	Warhead@1Dam: SpreadDamage
-		Spread: 384
-		Falloff: 100, 75, 50, 0
-		Damage: 30000
-		ValidTargets: Ground, Water, Air, Trees
-		Versus:
-			None: 150
-			Wood: 60
-			Light: 35
-			Heavy: 15
-			Concrete: 10
-		DamageTypes: Prone100Percent, TriggerProne, ExplosionDeath
-	Warhead@2Tox: SpreadDamage
 		Spread: 512
-		Falloff: 100, 100, 50, 0
+		Falloff: 100, 100, 0
 		Damage: 20000
-		Delay: 15
-		ValidTargets: Ground, Air
+		ValidTargets: Ground, Water, Air
 		Versus:
 			None: 200
-			Wood: 40
-			Light: 25
-			Heavy: 10
-			Concrete: 5
-		DamageTypes: Prone100Percent, TriggerProne
-	Warhead@3Eff: CreateEffect
+			Wood: 150
+			Light: 100
+			Heavy: 20
+			Concrete: 0
+		DamageTypes: Prone350Percent, TriggerProne, BulletDeath
+	Warhead@SoundEffect: CreateEffect
 		Explosions: large_twlt
 		ImpactSounds: chembomb.aud
 		ImpactActors: false
 		ValidTargets: Ground, Water, Air
+	Warhead@Cluster: FireCluster
+		Weapon: ChemicalCluster
+		RandomClusterCount: 8
+		Dimensions: 7,7
+		Footprint: __xxx__ _xxxxx_ xxxxxxx xxxxxxx xxxxxxx _xxxxx_ __xxx__
 	Warhead@Shake: ShakeScreen
 		Duration: 20
 		Intensity: 5
 		Multiplier: 1,1
-	Warhead@ResourceDestruction: DestroyResource
 
 EMPulseCannon:
 	ReloadDelay: 100

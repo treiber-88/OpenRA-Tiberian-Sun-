@@ -205,6 +205,24 @@ Container@PLAYER_WIDGETS:
 			Width: 138
 			Height: 26
 			Children:
+				Button@STANCE_ATTACKANYTHING:
+					Width: 28
+					Height: 32
+					VisualHeight: 0
+					Background:
+					Key: StanceAttackAnything
+					DisableKeyRepeat: true
+					DisableKeySound: true
+					TooltipText: button-stance-bar-attackanything.tooltip
+					TooltipDesc: button-stance-bar-attackanything.tooltipdesc
+					TooltipContainer: TOOLTIP_CONTAINER
+					Children:
+						Image@ICON:
+							Logic: AddFactionSuffixLogic
+							X: 4
+							Y: 5
+							ImageCollection: stance-icons
+							ImageName: attack-anything
 				Button@STANCE_DEFEND:
 					X: 28
 					Width: 28

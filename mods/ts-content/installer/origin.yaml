@@ -1,10 +1,12 @@
-origin: C&C The Ultimate Collection (Origin version, English)
+origin: C&C The Ultimate Collection (EA app / Origin version, English)
 	Type: RegistryDirectory
 	RegistryPrefixes: HKEY_LOCAL_MACHINE\Software\, HKEY_LOCAL_MACHINE\SOFTWARE\Wow6432Node\
 	RegistryKey: EA Games\Command and Conquer Tiberian Sun
 	RegistryValue: Install Dir
+	# Identified by the game data itself (same file as the Steam release): current EA app installs
+	# no longer contain the GDFBinary_en_US.dll that the old Origin client shipped.
 	IDFiles:
-		GDFBinary_en_US.dll: 4bb56a449bd0003e7ae67625d90a11ae169319d6
+		TIBSUN.MIX: fd298ff16983f226c58136a5345b7d9bf2b5f2e9
 	Install:
 		# Base game files:
 		ContentPackage@tibsun:

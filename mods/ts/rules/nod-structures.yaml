@@ -474,20 +474,29 @@ NATMPL:
 		RequiresCondition: !build-incomplete && !disabled
 		Sequence: idle-lights-bright
 		Palette: bright
-	ProduceActorPower:
+	SpawnActorPower@HUNTERSEEKER:
 		PauseOnCondition: empdisable || disabled
-		Name: actor-natmpl.produceactorpower-name
-		Description: actor-natmpl.produceactorpower-description
+		Name: actor-natmpl.hunterseekerpower-name
+		Description: actor-natmpl.hunterseekerpower-description
 		Prerequisites: ~techlevel.superweapons
 		Icon: hunterseeker
-		Actors: hunter
-		Type: HunterSeeker
+		Cursor: ioncannon
+		Actor: hunter.target
+		LifeTime: -1
+		EffectImage: explosion
+		EffectSequence: pulse_explosion_small
+		EffectPalette: effect
 		ChargeInterval: 18000
-	Production:
-		Produces: HunterSeeker
-		PauseOnCondition: empdisable
-	Exit@1:
-	ExitsDebugOverlay:
+		SelectTargetSpeechNotification: SelectTarget
+		SelectTargetTextNotification: notification-select-target
+	GrantConditionOnPrerequisite@HUNTERSEEKER:
+		Condition: hunterseeker-launch
+		Prerequisites: hunterseeker.launch
+	FreeActor@HUNTERSEEKER:
+		RequiresCondition: hunterseeker-launch && !disabled && !empdisable
+		Actor: hunter
+		SpawnOffset: 1,1
+		AllowRespawn: true
 	IsometricSelectable:
 		Height: 60
 
@@ -557,11 +566,95 @@ NAMISL:
 		TrailImage: small_smoke_trail
 		TrailInterval: 0
 		TrailSequences: idle
+	# The chemical missile is held by an invisible companion actor (see CHEMMISSILE.LAUNCHER),
+	# which is replaced with a fresh, empty one every time the missile has been fired.
+	# The replacement must be triggered by the launch itself, not by the old launcher disappearing:
+	# that also happens while the world is disposed, and spawning an actor then crashes the game.
+	ProvidesPrerequisite@CHEMICAL:
+		Prerequisite: chemmissile.silo
+	FreeActor@CHEMICAL:
+		Actor: chemmissile.launcher
+		SpawnOffset: 1,1
+	GrantConditionOnPrerequisite@CHEMICAL:
+		Condition: chemical-fired
+		Prerequisites: chemmissile.fired
+	FreeActor@CHEMICALRELOAD:
+		Actor: chemmissile.launcher
+		SpawnOffset: 1,1
+		AllowRespawn: true
+		RequiresCondition: chemical-fired
+	WithSupportPowerActivationOverlay:
+		Palette: player-nobright
+		IsPlayerPalette: True
+	WithSupportPowerActivationOverlay@BRIGHT:
+		RequiresCondition: !build-incomplete && !disabled
+		Sequence: idle-lights-bright
+		Palette: bright
+
+# Invisible companion of the Missile Silo. It counts the weed that Weed Eaters unload at the
+# Waste Facility (WeedCapacity=56 in the original rules) and offers the chemical missile once
+# enough has been collected. Firing the missile removes it, which uses up the stored weed;
+# the silo spawns an empty replacement.
+CHEMMISSILE.LAUNCHER:
+	Interactable:
+	BodyOrientation:
+		QuantizedFacings: 1
+	Immobile:
+		OccupiesSpace: false
+	# Present for a few ticks after a launch: tells the silo to spawn the next launcher
+	ProvidesPrerequisite@FIRED:
+		Prerequisite: chemmissile.fired
+		RequiresCondition: !loaded
+	GrantConditionOnPrerequisite@SILO:
+		Condition: silo
+		Prerequisites: chemmissile.silo
+	GrantConditionOnPrerequisite@UNLOADING:
+		Condition: weed-unloading
+		Prerequisites: nawast.unloading
+	AmmoPool@WEED:
+		Name: weed
+		Ammo: 56
+		InitialAmmo: 0
+		AmmoCondition: weed
+	# One unit of weed per bale: matches the Weed Eater's BaleUnloadDelay
+	ReloadAmmoPool@WEED:
+		AmmoPool: weed
+		Delay: 20
+		Count: 1
+		RequiresCondition: weed-unloading
+	# Reports the fill level to the Waste Facility, which shows one pip per Weed Eater load
+	ProvidesPrerequisite@WEED1:
+		Prerequisite: nawast.weed1
+		RequiresCondition: weed >= 7
+	ProvidesPrerequisite@WEED2:
+		Prerequisite: nawast.weed2
+		RequiresCondition: weed >= 14
+	ProvidesPrerequisite@WEED3:
+		Prerequisite: nawast.weed3
+		RequiresCondition: weed >= 21
+	ProvidesPrerequisite@WEED4:
+		Prerequisite: nawast.weed4
+		RequiresCondition: weed >= 28
+	ProvidesPrerequisite@WEED5:
+		Prerequisite: nawast.weed5
+		RequiresCondition: weed >= 35
+	ProvidesPrerequisite@WEED6:
+		Prerequisite: nawast.weed6
+		RequiresCondition: weed >= 42
+	ProvidesPrerequisite@WEED7:
+		Prerequisite: nawast.weed7
+		RequiresCondition: weed >= 49
+	ProvidesPrerequisite@WEED8:
+		Prerequisite: nawast.weed8
+		RequiresCondition: weed >= 56
 	NukePower@CHEMICAL:
-		PauseOnCondition: empdisable || disabled
+		# Needs its own order name, otherwise it is merged into the silo's cluster missile power
+		OrderName: ChemicalMissilePowerInfoOrder
+		RequiresCondition: weed >= 56 && loaded
+		Prerequisites: nawast
 		Cursor: nuke
-		Icon: clustermissile
-		ChargeInterval: 18000
+		Icon: chemicalmissile
+		ChargeInterval: 450
 		Name: actor-namisl.chemicalmissilepower-name
 		Description: actor-namisl.chemicalmissilepower-description
 		SelectTargetSpeechNotification: SelectTarget
@@ -574,7 +667,7 @@ NAMISL:
 		MissileImage: ClusterMissile
 		MissileDelay: 18
 		DetonationAltitude: 5c0
-		SpawnOffset: 0, 0c128, 0c512
+		SpawnOffset: 0c512, -0c384, 0c512
 		DisplayTimerRelationships: None
 		DisplayBeacon: False
 		DisplayRadarPing: True
@@ -584,13 +677,20 @@ NAMISL:
 		TrailImage: small_smoke_trail
 		TrailInterval: 0
 		TrailSequences: idle
-	WithSupportPowerActivationOverlay:
-		Palette: player-nobright
-		IsPlayerPalette: True
-	WithSupportPowerActivationOverlay@BRIGHT:
-		RequiresCondition: !build-incomplete && !disabled
-		Sequence: idle-lights-bright
-		Palette: bright
+	# Cloak is only used as a "has not fired yet" flag: activating the power drops the condition
+	Cloak@FIRED:
+		InitialDelay: 0
+		CloakDelay: 1000
+		UncloakOn: SupportPower
+		CloakedCondition: loaded
+	KillsSelf@FIRED:
+		RequiresCondition: !loaded
+		RemoveInstead: true
+		Delay: 5
+	KillsSelf@ORPHAN:
+		RequiresCondition: !silo
+		RemoveInstead: true
+		Delay: 25
 
 NAWAST:
 	Inherits: ^Building
@@ -621,6 +721,12 @@ NAWAST:
 		Type: UnloadWeed
 		DockAngle: 640
 		DockOffset: 724,724,0
+	# Tells the owner's chemical missile launcher that weed is being delivered
+	GrantConditionOnHostDock@WEED:
+		Condition: weed-unloading
+	ProvidesPrerequisite@WEED:
+		Prerequisite: nawast.unloading
+		RequiresCondition: weed-unloading
 	StoresPlayerResources:
 		Capacity: 56
 	Power:
@@ -640,12 +746,156 @@ NAWAST:
 		RequiresCondition: !build-incomplete
 		Sequence: bib
 	ProvidesPrerequisite@buildingname:
-	WithResourceStoragePipsDecoration:
+	# Weed meter: the stored weed is counted by CHEMMISSILE.LAUNCHER, which reports it in eighths
+	GrantConditionOnPrerequisite@WEED1:
+		Condition: weed-1
+		Prerequisites: nawast.weed1
+	GrantConditionOnPrerequisite@WEED2:
+		Condition: weed-2
+		Prerequisites: nawast.weed2
+	GrantConditionOnPrerequisite@WEED3:
+		Condition: weed-3
+		Prerequisites: nawast.weed3
+	GrantConditionOnPrerequisite@WEED4:
+		Condition: weed-4
+		Prerequisites: nawast.weed4
+	GrantConditionOnPrerequisite@WEED5:
+		Condition: weed-5
+		Prerequisites: nawast.weed5
+	GrantConditionOnPrerequisite@WEED6:
+		Condition: weed-6
+		Prerequisites: nawast.weed6
+	GrantConditionOnPrerequisite@WEED7:
+		Condition: weed-7
+		Prerequisites: nawast.weed7
+	GrantConditionOnPrerequisite@WEED8:
+		Condition: weed-8
+		Prerequisites: nawast.weed8
+	WithDecoration@WEEDEMPTY1:
+		RequiresCondition: !weed-1
+		Image: pips
+		Sequence: pip-empty-building
+		Palette: pips
 		Position: BottomLeft
 		RequiresSelection: true
 		Margin: 8, 2
-		FullSequence: pip-red-building
-		EmptySequence: pip-empty-building
-		PipStride: 4, 2
-		PipCount: 15
+	WithDecoration@WEEDFULL1:
+		RequiresCondition: weed-1
+		Image: pips
+		Sequence: pip-red-building
 		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 8, 2
+	WithDecoration@WEEDEMPTY2:
+		RequiresCondition: !weed-2
+		Image: pips
+		Sequence: pip-empty-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 12, 0
+	WithDecoration@WEEDFULL2:
+		RequiresCondition: weed-2
+		Image: pips
+		Sequence: pip-red-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 12, 0
+	WithDecoration@WEEDEMPTY3:
+		RequiresCondition: !weed-3
+		Image: pips
+		Sequence: pip-empty-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 16, -2
+	WithDecoration@WEEDFULL3:
+		RequiresCondition: weed-3
+		Image: pips
+		Sequence: pip-red-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 16, -2
+	WithDecoration@WEEDEMPTY4:
+		RequiresCondition: !weed-4
+		Image: pips
+		Sequence: pip-empty-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 20, -4
+	WithDecoration@WEEDFULL4:
+		RequiresCondition: weed-4
+		Image: pips
+		Sequence: pip-red-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 20, -4
+	WithDecoration@WEEDEMPTY5:
+		RequiresCondition: !weed-5
+		Image: pips
+		Sequence: pip-empty-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 24, -6
+	WithDecoration@WEEDFULL5:
+		RequiresCondition: weed-5
+		Image: pips
+		Sequence: pip-red-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 24, -6
+	WithDecoration@WEEDEMPTY6:
+		RequiresCondition: !weed-6
+		Image: pips
+		Sequence: pip-empty-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 28, -8
+	WithDecoration@WEEDFULL6:
+		RequiresCondition: weed-6
+		Image: pips
+		Sequence: pip-red-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 28, -8
+	WithDecoration@WEEDEMPTY7:
+		RequiresCondition: !weed-7
+		Image: pips
+		Sequence: pip-empty-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 32, -10
+	WithDecoration@WEEDFULL7:
+		RequiresCondition: weed-7
+		Image: pips
+		Sequence: pip-red-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 32, -10
+	WithDecoration@WEEDEMPTY8:
+		RequiresCondition: !weed-8
+		Image: pips
+		Sequence: pip-empty-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 36, -12
+	WithDecoration@WEEDFULL8:
+		RequiresCondition: weed-8
+		Image: pips
+		Sequence: pip-red-building
+		Palette: pips
+		Position: BottomLeft
+		RequiresSelection: true
+		Margin: 36, -12

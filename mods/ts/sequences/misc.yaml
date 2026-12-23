@@ -295,6 +295,21 @@ explosion:
 	large_twlt:
 		Filename: twlt070.shp
 		Offset: 0, 0, 36
+	gas_form:
+		Filename: gaslrgmk.shp
+		Tick: 120
+		AlphaFade: False
+		Alpha: 0.6
+	gas_cloud1:
+		Filename: cloud1.shp
+		Tick: 160
+		AlphaFade: False
+		Alpha: 0.6
+	gas_cloud2:
+		Filename: cloud2.shp
+		Tick: 160
+		AlphaFade: False
+		Alpha: 0.6
 	verylarge_twlt:
 		Filename: twlt100.shp
 		Offset: 0, 0, 51
@@ -722,6 +737,8 @@ largecraters:
 icon:
 	clustermissile:
 		Filename: mltiicon.shp
+	chemicalmissile:
+		Filename: chemicon.shp
 	ioncannon:
 		Filename: ioncicon.shp
 	hunterseeker:
